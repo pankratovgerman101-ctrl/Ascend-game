@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini Game</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      color: #fff;
+      background: #171a22;
+      display: grid;
+      place-items: center;
+    }
+
+    .game {
+      width: min(100%, 430px);
+      height: min(850px, 100vh);
+      min-height: 600px;
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 45%, #39404b 0, #222731 45%, #151820 100%);
+    }
+
+    .loading {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: grid;
+      place-content: center;
+      gap: 16px;
+      background: #171a22;
+      transition: opacity .4s;
+    }
+
+    .loading.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .spinner {
+      width: 42px;
+      height: 42px;
+      margin: auto;
+      border: 4px solid #454b57;
+      border-top-color: #ffc83d;
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .topbar {
+      position: absolute;
+      top: 18px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      color: #c7ccd4;
+      font-size: 14px;
+    }
+
+    .scene {
+      position: absolute;
+      inset: 70px 0 105px;
+      display: grid;
+      place-items: center;
+    }
+
+    .character {
+      position: relative;
+      width: 180px;
+      height: 320px;
+      filter: drop-shadow(0 16px 18px #0008);
+      animation: bob 2.2s ease-in-out infinite;
+    }
+
+    @keyframes bob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .head {
+      position: absolute;
+      z-index: 2;
+      top: 18px;
+      left: 55px;
+      width: 72px;
+      height: 78px;
+      border-radius: 45% 45% 48% 48%;
+      background: #d99b70;
+      border: 3px solid #9d6548;
+    }
+
+    .hair {
+      position: absolute;
+      top: 13px;
+      left: 54px;
+      z-index: 3;
+      width: 76px;
+      height: 30px;
+      border-radius: 50% 50% 25% 25%;
+      background: #3a2821;
+    }
+
+    .eye {
+      position: absolute;
+      top: 48px;
+      width: 7px;
+      height: 9px;
+      border-radius: 50%;
+      background: #30231e;
+    }
+
+    .eye.left { left: 74px; }
+    .eye.right { left: 101px; }
+
+    .smile {
+      position: absolute;
+      top: 66px;
+      left: 78px;
+      width: 26px;
+      height: 12px;
+      border-bottom: 3px solid #713f32;
+      border-radius: 50%;
+    }
+
+    .body {
+      position: absolute;
+      top: 82px;
+      left: 30px;
+      width: 122px;
+      height: 145px;
+      border-radius: 48% 48% 38% 38%;
+      background: linear-gradient(100deg, #5b8dce, #3670b5);
+      border: 3px solid #28558a;
+    }
+
+    .belly {
+      position: absolute;
+      top: 115px;
+      left: 47px;
+      width: 90px;
+      height: 88px;
+      border-radius: 50%;
+      background: #e5ae82;
+      border: 2px solid #c38c65;
+    }
+
+    .arm {
+      position: absolute;
+      top: 100px;
+      width: 38px;
+      height: 112px;
+      border-radius: 22px;
+      background: #d99b70;
+      border: 3px solid #9d6548;
+    }
+
+    .arm.left { left: 5px; transform: rotate(12deg); }
+    .arm.right { right: 5px; transform: rotate(-12deg); }
+
+    .leg {
+      position: absolute;
+      top: 215px;
+      width: 48px;
+      height: 82px;
+      border-radius: 10px 10px 18px 18px;
+      background: #303b50;
+      border: 3px solid #202938;
+    }
+
+    .leg.left { left: 42px; }
+    .leg.right { right: 42px; }
+
+    .shoe {
+      position: absolute;
+      top: 282px;
+      width: 60px;
+      height: 28px;
+      border-radius: 18px 18px 8px 8px;
+      background: #272727;
+    }
+
+    .shoe.left { left: 29px; }
+    .shoe.right { right: 29px; }
+
+    .instrument-button {
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      bottom: 24px;
+      height: 58px;
+      border: 0;
+      border-radius: 16px;
+      color: #171717;
+      background: #ffc83d;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #b47d13;
+    }
+
+    .instrument-button:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #b47d13;
+    }
+
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: none;
+      align-items: end;
+      background: #0009;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      padding: 22px 18px 28px;
+      border-radius: 24px 24px 0 0;
+      background: #242934;
+      box-shadow: 0 -10px 35px #0006;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .modal h2 {
+      margin: 0;
+      font-size: 21px;
+    }
+
+    .close {
+      border: 0;
+      background: transparent;
+      color: #cbd0d9;
+      font-size: 26px;
+      cursor: pointer;
+    }
+
+    .items {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .item {
+      min-height: 105px;
+      padding: 12px 7px;
+      border: 1px solid #454c59;
+      border-radius: 15px;
+      background: #303642;
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .item span {
+      display: block;
+      margin-bottom: 10px;
+      font-size: 28px;
+    }
+
+    .item.selected {
+      border-color: #ffc83d;
+      background: #3c3a31;
+    }
+
+    .status {
+      min-height: 20px;
+      margin: 15px 0 0;
+      color: #ffc83d;
+      text-align: center;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <strong>Загрузка игры…</strong>
+    </div>
+
+    <div class="topbar">
+      <span>Уровень 1</span>
+      <span>⭐ 100</span>
+    </div>
+
+    <section class="scene" aria-label="Игровой персонаж">
+      <div class="character" aria-label="2D персонаж">
+        <div class="hair"></div>
+        <div class="head"></div>
+        <div class="eye left"></div>
+        <div class="eye right"></div>
+        <div class="smile"></div>
+        <div class="arm left"></div>
+        <div class="arm right"></div>
+        <div class="body"></div>
+        <div class="belly"></div>
+        <div class="leg left"></div>
+        <div class="leg right"></div>
+        <div class="shoe left"></div>
+        <div class="shoe right"></div>
+      </div>
+    </section>
+
+    <button class="instrument-button" id="openModal">Instrument</button>
+
+    <div class="modal-backdrop" id="backdrop">
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-header">
+          <h2 id="modalTitle">Выбери инструмент</h2>
+          <button class="close" id="closeModal" aria-label="Закрыть">×</button>
+        </div>
+
+        <div class="items">
+          <button class="item" data-name="Бонсмешинг">
+            <span>🦴</span>Бонсмешинг
+          </button>
+          <button class="item" data-name="Вода">
+            <span>💧</span>Вода
+          </button>
+          <button class="item" data-name="Спорт">
+            <span>🏋️</span>Спорт
+          </button>
+        </div>
+
+        <p class="status" id="status"></p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const loading = document.getElementById("loading");
+    const backdrop = document.getElementById("backdrop");
+    const status = document.getElementById("status");
+
+    window.addEventListener("load", () => {
+      setTimeout(() => loading.classList.add("hidden"), 900);
+    });
+
+    document.getElementById("openModal").addEventListener("click", () => {
+      backdrop.classList.add("open");
+    });
+
+    document.getElementById("closeModal").addEventListener("click", () => {
+      backdrop.classList.remove("open");
+    });
+
+    backdrop.addEventListener("click", (event) => {
+      if (event.target === backdrop) backdrop.classList.remove("open");
+    });
+
+    document.querySelectorAll(".item").forEach((item) => {
+      item.addEventListener("click", () => {
+        document.querySelectorAll(".item").forEach((button) =>
+          button.classList.remove("selected")
+        );
+        item.classList.add("selected");
+        status.textContent = `Выбрано: ${item.dataset.name}`;
+      });
+    });
+  </script>
+</body>
+          </html>
